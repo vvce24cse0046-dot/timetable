@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Registrar's Desk — Timetable Builder</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap');
+
+  :root{
+    --paper:#EDE7D9;
+    --paper-card:#F6F1E4;
+    --chalk:#1E2B23;
+    --chalk-soft:#28392F;
+    --ink:#1B2A4A;
+    --ink-soft:#5B6478;
+    --brass:#B8901E;
+    --brass-deep:#8F6E15;
+    --rule:#C9C0A4;
+    --stamp-red:#A8392F;
+    --chalk-white:#F4F1E6;
+    --lab-tint:#DDE8DF;
+    --lab-edge:#7FA489;
+    --theory-edge:#C9B98C;
+    --good:#3E6B4F;
+    --radius:3px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    line-height:1.45;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3{font-family:'Space Grotesk',sans-serif;margin:0;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  button, select, input{font-family:inherit;font-size:14px;}
+  :focus-visible{outline:2px solid var(--brass);outline-offset:1px;}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
+
+  /* ---------- layout shell ---------- */
+  #app{display:flex;flex-direction:column;min-height:100vh;}
+
+  .topbar{
+    background:var(--chalk);
+    color:var(--chalk-white);
+    padding:18px 22px;
+    display:flex;align-items:center;justify-content:space-between;
+    border-bottom:3px solid var(--brass-deep);
+  }
+  .brand{display:flex;align-items:center;gap:14px;}
+  .brand-mark{
+    font-size:26px;color:var(--brass);
+    border:2px solid var(--brass);
+    width:42px;height:42px;border-radius:6px;
+    display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;
+  }
+  .brand h1{font-size:19px;letter-spacing:.3px;color:var(--chalk-white);}
+  .brand .tagline{margin:2px 0 0;font-size:12.5px;color:#C7CDBF;max-width:520px;}
+  .save-indicator{font-size:11.5px;color:#9FB3A0;font-family:'IBM Plex Mono',monospace;opacity:0;transition:opacity .3s;}
+  .save-indicator.show{opacity:1;}
+
+  .body-wrap{display:flex;flex:1;min-height:0;}
+
+  .tabrail{
+    width:208px;flex-shrink:0;
+    background:var(--paper-card);
+    border-right:1px solid var(--rule);
+    padding:18px 0 18px 14px;
+    display:flex;flex-direction:column;gap:6px;
+  }
+  .tabrail button{
+    text-align:left;
+    background:transparent;border:1px solid transparent;
+    border-right:none;
+    padding:10px 14px;
+    border-radius:6px 0 0 6px;
+    color:var(--ink-soft);
+    font-weight:600;
+    cursor:pointer;
+    position:relative;
+  }
+  .tabrail button .num{font-family:'IBM Plex Mono',monospace;color:var(--brass-deep);margin-right:8px;font-size:12px;}
+  .tabrail button:hover{background:rgba(184,144,30,.08);color:var(--ink);}
+  .tabrail button.active{
+    background:var(--paper);
+    color:var(--ink);
+    border:1px solid var(--rule);
+    border-right:1px solid var(--paper);
+    margin-right:-1px;
+  }
+
+  main.panel{
+    flex:1;min-width:0;
+    background:var(--paper);
+    padding:26px 30px 60px;
+    overflow-x:auto;
+  }
+  .panel h2{font-size:20px;margin-bottom:4px;}
+  .panel .lede{color:var(--ink-soft);font-size:13px;margin:0 0 20px;max-width:640px;}
+
+  .card{
+    background:var(--paper-card);
+    border:1px solid var(--rule);
+    border-radius:var(--radius);
+    padding:18px 20px;
+    margin-bottom:18px;
+  }
+  .card h3{font-size:14.5px;margin-bottom:12px;color:var(--ink);}
+
+  table.data{width:100%;border-collapse:collapse;margin-bottom:10px;}
+  table.data th{
+    text-align:left;font-size:11.5px;letter-spacing:.4px;text-transform:uppercase;
+    color:var(--ink-soft);padding:6px 8px;border-bottom:1px solid var(--rule);
+  }
+  table.data td{padding:5px 8px;border-bottom:1px solid #E3DCC8;vertical-align:middle;}
+  table.data input[type=text], table.data input[type=number], table.data select{
+    width:100%;padding:6px 8px;border:1px solid var(--rule);border-radius:3px;background:#fff;color:var(--ink);
+  }
+  table.data input[type=number]{max-width:80px;}
+  .row-del{
+    background:transparent;border:1px solid var(--rule);color:var(--stamp-red);
+    width:28px;height:28px;border-radius:3px;cursor:pointer;font-size:14px;line-height:1;
+  }
+  .row-del:hover{background:var(--stamp-red);color:#fff;border-color:var(--stamp-red);}
+
+  .addrow-form{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:6px;}
+  .addrow-form .field{display:flex;flex-direction:column;gap:4px;}
+  .addrow-form label{font-size:11px;text-transform:uppercase;letter-spacing:.3px;color:var(--ink-soft);}
+  .addrow-form input, .addrow-form select{
+    padding:7px 9px;border:1px solid var(--rule);border-radius:3px;background:#fff;color:var(--ink);min-width:110px;
+  }
+  .btn{
+    font-family:'Space Grotesk',sans-serif;font-weight:600;
+    background:var(--ink);color:var(--chalk-white);
+    border:none;padding:9px 16px;border-radius:4px;cursor:pointer;
+    letter-spacing:.2px;
+  }
+  .btn:hover{background:#142038;}
+  .btn.brass{background:var(--brass-deep);}
+  .btn.brass:hover{background:#73580f;}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--rule);}
+  .btn.ghost:hover{background:rgba(0,0,0,.04);}
+  .btn.danger{background:transparent;color:var(--stamp-red);border:1px solid var(--stamp-red);}
+  .btn.danger:hover{background:var(--stamp-red);color:#fff;}
+  .btn:disabled{opacity:.55;cursor:not-allowed;}
+
+  .empty{
+    border:1.5px dashed var(--rule);border-radius:6px;padding:34px 20px;text-align:center;color:var(--ink-soft);
+  }
+  .empty p{margin:0 0 14px;}
+
+  .note{font-size:12px;color:var(--ink-soft);margin-top:4px;}
+  .warn-pill{
+    display:inline-block;background:#F3E3D9;color:var(--stamp-red);border:1px solid var(--stamp-red);
+    font-size:11px;padding:1px 7px;border-radius:10px;margin-left:6px;font-family:'IBM Plex Mono',monospace;
+  }
+  .cap-pill{
+    display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:11px;padding:1px 7px;border-radius:10px;margin-left:6px;
+    background:#E4EEE3;color:var(--good);border:1px solid var(--good);
+  }
+  .cap-pill.over{background:#F3E3D9;color:var(--stamp-red);border-color:var(--stamp-red);}
+
+  .daycheck{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+  .daycheck label{
+    display:flex;align-items:center;gap:6px;border:1px solid var(--rule);padding:6px 12px;border-radius:16px;
+    cursor:pointer;font-size:13px;background:#fff;
+  }
+  .daycheck input{accent-color:var(--brass-deep);}
+  .timegrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:6px;}
+  .timegrid .field{display:flex;flex-direction:column;gap:5px;}
+  .timegrid label{font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--ink-soft);}
+  .timegrid input[type=time]{padding:7px 9px;border:1px solid var(--rule);border-radius:3px;background:#fff;}
+
+  .period-preview{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;}
+  .period-chip{
+    font-family:'IBM Plex Mono',monospace;font-size:11.5px;background:#fff;border:1px solid var(--rule);
+    padding:4px 9px;border-radius:3px;color:var(--ink);
+  }
+  .period-chip.brk{background:var(--chalk);color:var(--chalk-white);border-color:var(--chalk);}
+
+  /* ---------- timetable grid ---------- */
+  .view-toggle{display:flex;gap:8px;margin-bottom:18px;}
+  .view-toggle button{
+    font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:13px;
+    border:1px solid var(--rule);background:#fff;padding:7px 16px;border-radius:16px;cursor:pointer;color:var(--ink-soft);
+  }
+  .view-toggle button.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+
+  .tt-block{margin-bottom:30px;}
+  .tt-block h3{
+    font-size:15px;display:flex;align-items:center;gap:10px;margin-bottom:8px;
+  }
+  .tt-block h3 .badge{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--ink-soft);font-weight:500;}
+
+  table.tt{border-collapse:collapse;width:100%;min-width:760px;background:var(--paper-card);box-shadow:0 1px 0 var(--rule);}
+  table.tt th, table.tt td{border:1px solid var(--rule);padding:0;}
+  table.tt thead th{
+    background:var(--chalk);color:var(--chalk-white);font-family:'IBM Plex Mono',monospace;
+    font-size:11px;padding:8px 4px;text-align:center;font-weight:500;letter-spacing:.2px;
+  }
+  table.tt thead th.daycorner{background:var(--chalk-soft);}
+  table.tt thead th small{display:block;color:#AEB9A4;font-size:9.5px;margin-top:2px;}
+  table.tt tbody th{
+    background:var(--paper-card);color:var(--ink);font-family:'IBM Plex Mono',monospace;font-size:12px;
+    text-align:left;padding:8px 10px;white-space:nowrap;
+  }
+  td.breakcell{
+    background:repeating-linear-gradient(135deg, var(--chalk-soft), var(--chalk-soft) 8px, var(--chalk) 8px, var(--chalk) 16px);
+    color:var(--brass);text-align:center;vertical-align:middle;position:relative;width:34px;
+  }
+  td.breakcell span{
+    display:block;writing-mode:vertical-rl;text-orientation:mixed;font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;letter-spacing:1px;padding:10px 0;margin:0 auto;
+  }
+  td.periodcell{min-width:128px;height:64px;padding:4px;vertical-align:top;position:relative;}
+  td.periodcell.conflict{outline:2px solid var(--stamp-red);outline-offset:-2px;}
+  td.periodcell.consec{outline:2px solid #B07000;outline-offset:-2px;}
+  .teachercell.consec{background:#FBF0D5;}
+  .ticket.consec-warn::after{
+    content:'gap!'; position:absolute; bottom:3px; right:4px;
+    font-size:8px; font-family:'IBM Plex Mono',monospace; color:#B07000; letter-spacing:.4px;
+  }
+  .cellselect{
+    position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px);border:none;background:transparent;color:transparent;
+    font-family:'Inter',sans-serif;font-size:12px;cursor:pointer;padding:2px;opacity:0;z-index:2;
+  }
+  .ticket{
+    border-radius:3px;padding:6px 7px;height:100%;display:flex;flex-direction:column;gap:2px;position:relative;z-index:1;pointer-events:none;
+    border:1px solid var(--theory-edge);background:#F3ECD9;
+  }
+  .ticket.lab{border:1px dashed var(--lab-edge);background:var(--lab-tint);}
+  .ticket .subj{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px;color:var(--ink);line-height:1.2;}
+  .ticket .teach{font-size:10.5px;color:var(--ink-soft);}
+  .ticket .tag{
+    position:absolute;top:3px;right:4px;font-size:8.5px;font-family:'IBM Plex Mono',monospace;
+    color:var(--brass-deep);letter-spacing:.5px;
+  }
+  td.periodcell.empty-slot{color:var(--ink-soft);}
+  .freecell{display:flex;align-items:center;justify-content:center;height:100%;color:#C8BFA4;font-size:16px;position:relative;z-index:1;pointer-events:none;}
+
+  .teachercell{padding:6px 8px;font-size:11.5px;color:var(--ink-soft);}
+  .teachercell .occ{color:var(--ink);font-weight:600;font-family:'IBM Plex Mono',monospace;font-size:11.5px;}
+  .teachercell.conflict{background:#F6E2DD;}
+
+  .unplaced-card{border-color:var(--stamp-red);background:#F8EFE9;}
+  .unplaced-card h3{color:var(--stamp-red);}
+  .unplaced-card ul{margin:0;padding-left:18px;}
+  .unplaced-card li{margin-bottom:4px;font-size:13px;}
+
+  .gen-row{display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap;}
+  .stamp-icon{font-size:16px;}
+
+  footer.appfoot{
+    text-align:center;font-size:11.5px;color:var(--ink-soft);padding:14px;border-top:1px solid var(--rule);
+    background:var(--paper-card);
+  }
+
+  @media (max-width:860px){
+    .body-wrap{flex-direction:column;}
+    .tabrail{
+      width:100%;flex-direction:row;overflow-x:auto;border-right:none;border-bottom:1px solid var(--rule);
+      padding:12px 14px;gap:8px;
+    }
+    .tabrail button{border-radius:6px;border-right:1px solid transparent;}
+    .tabrail button.active{margin-right:0;border-right:1px solid var(--rule);}
+    main.panel{padding:18px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">▦</div>
+      <div>
+        <h1>Registrar's Desk</h1>
+        <p class="tagline">Set up sections, teachers and subject credits — it stamps out a clash‑free weekly timetable.</p>
+      </div>
+    </div>
+    <span class="save-indicator mono" id="saveIndicator">saved</span>
+  </header>
+  <div class="body-wrap">
+    <nav class="tabrail" id="tabrail"></nav>
+    <main class="panel" id="panel"></main>
+  </div>
+  <footer class="appfoot">Data is stored privately in your browser session for this app only.</footer>
+</div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+const TABS = [
+  {id:'sections', label:'Sections', num:'01'},
+  {id:'teachers', label:'Teachers', num:'02'},
+  {id:'subjects', label:'Subjects & Credits', num:'03'},
+  {id:'settings', label:'Timing Settings', num:'04'},
+  {id:'timetable', label:'Timetable', num:'05'},
+];
+let currentTab = 'sections';
+let currentView = 'sections'; // for timetable tab: 'sections' | 'teachers'
+let state = null;
+let saveTimer = null;
+
+function defaultState(){
+  return {
+    settings:{
+      days:['Mon','Tue','Wed','Thu','Fri'],
+      startTime:'09:00',
+      endTime:'16:30',
+      shortBreak:{start:'11:00', end:'11:30'},
+      lunchBreak:{start:'13:30', end:'14:30'}
+    },
+    sections:[],
+    teachers:[],
+    allotments:[],
+    timetable:null
+  };
+}
+
+function exampleData(){
+  const sec = (year,label)=>({id:uid(), year, label});
+  const sections = [sec(1,'1A'),sec(1,'1B'),sec(1,'1C'),sec(2,'2A'),sec(2,'2B'),sec(2,'2C')];
+  const t = (name)=>({id:uid(), name});
+  const teachers = [t('Dr. Mehta'), t('Prof. Iyer'), t('Ms. Rao'), t('Mr. Khan')];
+  const byLabel = {}; sections.forEach(s=>byLabel[s.label]=s.id);
+  const byName = {}; teachers.forEach(x=>byName[x.name]=x.id);
+  const allot = (label, subject, type, hours, teacherName)=>({
+    id:uid(), sectionId:byLabel[label], subject, type, hours, teacherId:byName[teacherName]
+  });
+  const allotments = [];
+  ['1A','1B','1C'].forEach(l=>{
+    allotments.push(allot(l,'Design & Algorithms','theory',3,'Dr. Mehta'));
+    allotments.push(allot(l,'Design & Algorithms Lab','lab',2,'Dr. Mehta'));
+    allotments.push(allot(l,'Data Structures','theory',4,'Prof. Iyer'));
+    allotments.push(allot(l,'Communication Skills','theory',2,'Ms. Rao'));
+  });
+  ['2A','2B','2C'].forEach(l=>{
+    allotments.push(allot(l,'Operating Systems','theory',4,'Mr. Khan'));
+    allotments.push(allot(l,'Operating Systems Lab','lab',2,'Mr. Khan'));
+    allotments.push(allot(l,'Database Systems','theory',3,'Prof. Iyer'));
+    allotments.push(allot(l,'Soft Skills','theory',2,'Ms. Rao'));
+  });
+  return {sections, teachers, allotments};
+}
+
+function uid(){ return 'id'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function clone(o){ return JSON.parse(JSON.stringify(o)); }
+
+/* ============================================================
+   PERSISTENCE
+   ============================================================ */
+async function loadState(){
+  try{
+    const res = await window.storage.get('app-state', false);
+    if(res && res.value){ state = JSON.parse(res.value); return; }
+  }catch(e){ /* no saved state yet */ }
+  state = defaultState();
+}
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(doSave, 450);
+}
+async function doSave(){
+  try{
+    await window.storage.set('app-state', JSON.stringify(state), false);
+    flashSaved();
+  }catch(e){ console.error('Save failed', e); }
+}
+function flashSaved(){
+  const el = document.getElementById('saveIndicator');
+  if(!el) return;
+  el.classList.add('show');
+  clearTimeout(flashSaved._t);
+  flashSaved._t = setTimeout(()=>el.classList.remove('show'), 1400);
+}
+
+/* ============================================================
+   TIME / PERIOD HELPERS
+   ============================================================ */
+function toMin(hhmm){ const [h,m]=hhmm.split(':').map(Number); return h*60+m; }
+function fmtMin(min){
+  let h = Math.floor(min/60), m = min%60;
+  const ap = h>=12?'pm':'am';
+  let h12 = h%12; if(h12===0) h12=12;
+  return h12+':'+String(m).padStart(2,'0')+ap;
+}
+function overlaps(s1,e1,s2,e2){ return s1 < e2 && e1 > s2; }
+
+// returns {periods:[{start,end}], breaksAfter:[{afterIndex,label,start,end}]}
+function computePeriods(settings){
+  const start = toMin(settings.startTime), end = toMin(settings.endTime);
+  const breaks = [
+    {label:'Short Break', start:toMin(settings.shortBreak.start), end:toMin(settings.shortBreak.end)},
+    {label:'Lunch', start:toMin(settings.lunchBreak.start), end:toMin(settings.lunchBreak.end)}
+  ].filter(b=>b.end>b.start).sort((a,b)=>a.start-b.start);
+
+  const periods = [];
+  const breaksAfter = [];
+  let cur = start;
+  let guard = 0;
+  while(cur + 60 <= end && guard < 100){
+    guard++;
+    const hit = breaks.find(b=>overlaps(cur, cur+60, b.start, b.end));
+    if(hit){
+      breaksAfter.push({afterIndex: periods.length-1, label:hit.label, start:hit.start, end:hit.end});
+      cur = hit.end;
+      continue;
+    }
+    periods.push({start:cur, end:cur+60});
+    cur += 60;
+  }
+  return {periods, breaksAfter};
+}
+
+function buildColumns(periodsInfo){
+  const cols = [];
+  periodsInfo.periods.forEach((p,i)=>{
+    cols.push({type:'period', idx:i, start:p.start, end:p.end});
+    const brk = periodsInfo.breaksAfter.find(b=>b.afterIndex===i);
+    if(brk) cols.push({type:'break', label:brk.label});
+  });
+  return cols;
+}
+
+/* ============================================================
+   SHELL / TAB SWITCHING
+   ============================================================ */
+function renderShell(){
+  const rail = document.getElementById('tabrail');
+  rail.innerHTML = TABS.map(t=>(
+    `<button class="${t.id===currentTab?'active':''}" onclick="switchTab('${t.id}')">
+      <span class="num">${t.num}</span>${esc(t.label)}
+     </button>`
+  )).join('');
+}
+function switchTab(id){
+  currentTab = id;
+  renderShell();
+  renderPanel();
+}
+function renderPanel(){
+  const panel = document.getElementById('panel');
+  if(currentTab==='sections') panel.innerHTML = renderSections();
+  else if(currentTab==='teachers') panel.innerHTML = renderTeachers();
+  else if(currentTab==='subjects') panel.innerHTML = renderSubjects();
+  else if(currentTab==='settings') panel.innerHTML = renderSettings();
+  else if(currentTab==='timetable') panel.innerHTML = renderTimetableTab();
+}
+function rerenderCurrent(){ renderPanel(); }
+
+/* ============================================================
+   SECTIONS TAB
+   ============================================================ */
+function renderSections(){
+  const rows = [...state.sections].sort((a,b)=> (a.year-b.year) || a.label.localeCompare(b.label));
+  let body = '';
+  if(rows.length===0){
+    body = `<div class="empty"><p>No sections yet. Add your first one below, or load the sample data to see how it all fits together.</p>
+      <button class="btn brass" onclick="loadExample()">Load example data (1A–1C, 2A–2C)</button></div>`;
+  } else {
+    body = `<table class="data"><thead><tr><th style="width:90px">Year</th><th>Section label</th><th style="width:50px"></th></tr></thead><tbody>`;
+    rows.forEach(s=>{
+      body += `<tr>
+        <td><input type="number" min="1" value="${esc(s.year)}" aria-label="Year" oninput="updateSection('${s.id}','year',this.value)"></td>
+        <td><input type="text" value="${esc(s.label)}" aria-label="Section label" oninput="updateSection('${s.id}','label',this.value)"></td>
+        <td><button class="row-del" title="Delete section" onclick="deleteSection('${s.id}')">✕</button></td>
+      </tr>`;
+    });
+    body += `</tbody></table>
+      <div class="addrow-form">
+        <div class="field"><label>Year</label><input type="number" min="1" id="newSecYear" value="1" style="width:80px"></div>
+        <div class="field"><label>Label</label><input type="text" id="newSecLabel" placeholder="e.g. 1D"></div>
+        <button class="btn" onclick="addSection()">+ Add section</button>
+      </div>`;
+  }
+  return `<h2>Sections</h2>
+    <p class="lede">Each row is one class group — like 1A or 2C — that gets its own weekly timetable.</p>
+    <div class="card">${body}</div>`;
+}
+function addSection(){
+  const year = document.getElementById('newSecYear').value || 1;
+  const label = document.getElementById('newSecLabel').value.trim();
+  if(!label){ return; }
+  state.sections.push({id:uid(), year:Number(year), label});
+  scheduleSave(); rerenderCurrent();
+}
+function updateSection(id, field, value){
+  const s = state.sections.find(x=>x.id===id); if(!s) return;
+  s[field] = field==='year' ? Number(value) : value;
+  scheduleSave();
+}
+function deleteSection(id){
+  state.sections = state.sections.filter(s=>s.id!==id);
+  state.allotments = state.allotments.filter(a=>a.sectionId!==id);
+  scheduleSave(); rerenderCurrent();
+}
+
+/* ============================================================
+   TEACHERS TAB
+   ============================================================ */
+function renderTeachers(){
+  let body;
+  if(state.teachers.length===0){
+    body = `<div class="empty"><p>No teachers added yet.</p></div>`;
+  } else {
+    body = `<table class="data"><thead><tr><th>Name</th><th style="width:50px"></th></tr></thead><tbody>`;
+    state.teachers.forEach(t=>{
+      body += `<tr>
+        <td><input type="text" value="${esc(t.name)}" aria-label="Teacher name" oninput="updateTeacher('${t.id}',this.value)"></td>
+        <td><button class="row-del" title="Delete teacher" onclick="deleteTeacher('${t.id}')">✕</button></td>
+      </tr>`;
+    });
+    body += `</tbody></table>`;
+  }
+  body += `<div class="addrow-form">
+      <div class="field"><label>Name</label><input type="text" id="newTeacherName" placeholder="e.g. Dr. Sharma"></div>
+      <button class="btn" onclick="addTeacher()">+ Add teacher</button>
+    </div>`;
+  return `<h2>Teachers</h2>
+    <p class="lede">The builder makes sure no teacher is ever double‑booked across any year or section at the same time.</p>
+    <div class="card">${body}</div>`;
+}
+function addTeacher(){
+  const name = document.getElementById('newTeacherName').value.trim();
+  if(!name) return;
+  state.teachers.push({id:uid(), name});
+  scheduleSave(); rerenderCurrent();
+}
+function updateTeacher(id, value){
+  const t = state.teachers.find(x=>x.id===id); if(!t) return;
+  t.name = value; scheduleSave();
+}
+function deleteTeacher(id){
+  state.teachers = state.teachers.filter(t=>t.id!==id);
+  state.allotments.forEach(a=>{ if(a.teacherId===id) a.teacherId=''; });
+  scheduleSave(); rerenderCurrent();
+}
+
+/* ============================================================
+   SUBJECTS / ALLOTMENTS TAB
+   ============================================================ */
+function sectionLabel(id){ const s=state.sections.find(x=>x.id===id); return s? s.label : '—'; }
+function teacherName(id){ const t=state.teachers.find(x=>x.id===id); return t? t.name : '—'; }
+
+function renderSubjects(){
+  if(state.sections.length===0 || state.teachers.length===0){
+    return `<h2>Subjects & Credits</h2>
+      <p class="lede">Add at least one section and one teacher first — subjects are assigned to a section and a teacher.</p>
+      <div class="card empty"><p>Waiting on sections and teachers.</p></div>`;
+  }
+  const secOptions = state.sections.slice().sort((a,b)=>(a.year-b.year)||a.label.localeCompare(b.label))
+    .map(s=>`<option value="${s.id}">${esc(s.label)}</option>`).join('');
+  const teacherOptions = `<option value="">— choose —</option>` + state.teachers.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+
+  let body;
+  if(state.allotments.length===0){
+    body = `<div class="empty"><p>No subjects allotted yet.</p></div>`;
+  } else {
+    body = `<table class="data"><thead><tr>
+      <th style="width:80px">Section</th><th>Subject</th><th style="width:100px">Type</th>
+      <th style="width:90px">Hrs/week</th><th>Teacher</th><th style="width:50px"></th>
+    </tr></thead><tbody>`;
+    state.allotments.forEach(a=>{
+      const labNote = a.type==='lab' ? `<div class="note">${Math.ceil(a.hours/2)} lab session(s) × 2 hrs = ${Math.ceil(a.hours/2)*2} hrs</div>` : '';
+      body += `<tr>
+        <td><select aria-label="Section" onchange="updateAllotment('${a.id}','sectionId',this.value)">${secOptions.replace(`value="${a.sectionId}"`, `value="${a.sectionId}" selected`)}</select></td>
+        <td><input type="text" value="${esc(a.subject)}" aria-label="Subject name" onchange="updateAllotment('${a.id}','subject',this.value)"></td>
+        <td><select aria-label="Type" onchange="updateAllotment('${a.id}','type',this.value)">
+              <option value="theory" ${a.type==='theory'?'selected':''}>Theory</option>
+              <option value="lab" ${a.type==='lab'?'selected':''}>Lab</option>
+            </select></td>
+        <td><input type="number" min="1" value="${esc(a.hours)}" aria-label="Hours per week" onchange="updateAllotment('${a.id}','hours',this.value)">${labNote}</td>
+        <td><select aria-label="Teacher" onchange="updateAllotment('${a.id}','teacherId',this.value)">${teacherOptions.replace(`value="${a.teacherId}"`, `value="${a.teacherId}" selected`)}</select></td>
+        <td><button class="row-del" title="Delete" onclick="deleteAllotment('${a.id}')">✕</button></td>
+      </tr>`;
+    });
+    body += `</tbody></table>`;
+  }
+
+  body += `<div class="addrow-form">
+    <div class="field"><label>Section</label><select id="newAllotSec">${secOptions}</select></div>
+    <div class="field"><label>Subject</label><input type="text" id="newAllotSubj" placeholder="e.g. Operating Systems"></div>
+    <div class="field"><label>Type</label><select id="newAllotType"><option value="theory">Theory</option><option value="lab">Lab</option></select></div>
+    <div class="field"><label>Hrs/week</label><input type="number" min="1" value="3" id="newAllotHours" style="width:80px"></div>
+    <div class="field"><label>Teacher</label><select id="newAllotTeacher">${teacherOptions}</select></div>
+    <button class="btn" onclick="addAllotment()">+ Add subject</button>
+  </div>`;
+
+  // capacity summary per section
+  const periodsInfo = computePeriods(state.settings);
+  const capacity = periodsInfo.periods.length * state.settings.days.length;
+  const totals = {};
+  state.allotments.forEach(a=>{
+    const blocks = a.type==='lab' ? Math.ceil(a.hours/2)*2 : Number(a.hours)||0;
+    totals[a.sectionId] = (totals[a.sectionId]||0) + blocks;
+  });
+  let cap = `<div class="card"><h3>Weekly load per section <span class="note" style="display:inline">(capacity: ${capacity} slots/week)</span></h3><div>`;
+  state.sections.slice().sort((a,b)=>(a.year-b.year)||a.label.localeCompare(b.label)).forEach(s=>{
+    const t = totals[s.id]||0;
+    const over = t > capacity;
+    cap += `<span class="mono" style="margin-right:14px;">${esc(s.label)}: ${t}h <span class="cap-pill ${over?'over':''}">${over?'over capacity':'fits'}</span></span>`;
+  });
+  cap += `</div></div>`;
+
+  return `<h2>Subjects & Credits</h2>
+    <p class="lede">Theory runs in 1‑hour sessions; a lab's hours are grouped into 2‑hour blocks. Weekly hours come straight from each subject's credit.</p>
+    <div class="card">${body}</div>${cap}`;
+}
+function addAllotment(){
+  const sectionId = document.getElementById('newAllotSec').value;
+  const subject = document.getElementById('newAllotSubj').value.trim();
+  const type = document.getElementById('newAllotType').value;
+  const hours = Number(document.getElementById('newAllotHours').value)||1;
+  const teacherId = document.getElementById('newAllotTeacher').value;
+  if(!subject || !sectionId || !teacherId) return;
+  state.allotments.push({id:uid(), sectionId, subject, type, hours, teacherId});
+  scheduleSave(); rerenderCurrent();
+}
+function updateAllotment(id, field, value){
+  const a = state.allotments.find(x=>x.id===id); if(!a) return;
+  a[field] = field==='hours' ? Number(value) : value;
+  scheduleSave(); rerenderCurrent();
+}
+function deleteAllotment(id){
+  state.allotments = state.allotments.filter(a=>a.id!==id);
+  scheduleSave(); rerenderCurrent();
+}
+
+/* ============================================================
+   SETTINGS TAB
+   ============================================================ */
+const ALL_DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+function renderSettings(){
+  const s = state.settings;
+  const dayChecks = ALL_DAYS.map(d=>{
+    const checked = s.days.includes(d);
+    return `<label><input type="checkbox" ${checked?'checked':''} onchange="toggleDay('${d}', this.checked)">${d}</label>`;
+  }).join('');
+
+  const periodsInfo = computePeriods(s);
+  const cols = buildColumns(periodsInfo);
+  const preview = cols.map(c=> c.type==='period'
+      ? `<span class="period-chip">P${c.idx+1} · ${fmtMin(c.start)}–${fmtMin(c.end)}</span>`
+      : `<span class="period-chip brk">${esc(c.label)}</span>`
+    ).join('');
+
+  return `<h2>Timing Settings</h2>
+    <p class="lede">College hours, breaks and working days — these decide how many 1‑hour periods exist per day.</p>
+    <div class="card">
+      <h3>Working days</h3>
+      <div class="daycheck">${dayChecks}</div>
+      <h3>College hours</h3>
+      <div class="timegrid">
+        <div class="field"><label>Start</label><input type="time" value="${s.startTime}" onchange="updateSetting('startTime',this.value)"></div>
+        <div class="field"><label>End</label><input type="time" value="${s.endTime}" onchange="updateSetting('endTime',this.value)"></div>
+      </div>
+      <h3 style="margin-top:16px;">Short break</h3>
+      <div class="timegrid">
+        <div class="field"><label>Start</label><input type="time" value="${s.shortBreak.start}" onchange="updateSetting('shortBreak.start',this.value)"></div>
+        <div class="field"><label>End</label><input type="time" value="${s.shortBreak.end}" onchange="updateSetting('shortBreak.end',this.value)"></div>
+      </div>
+      <h3 style="margin-top:16px;">Lunch break</h3>
+      <div class="timegrid">
+        <div class="field"><label>Start</label><input type="time" value="${s.lunchBreak.start}" onchange="updateSetting('lunchBreak.start',this.value)"></div>
+        <div class="field"><label>End</label><input type="time" value="${s.lunchBreak.end}" onchange="updateSetting('lunchBreak.end',this.value)"></div>
+      </div>
+      <h3 style="margin-top:16px;">Resulting periods per day</h3>
+      <div class="period-preview">${preview}</div>
+    </div>
+    <div class="card">
+      <h3>Data</h3>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button class="btn brass" onclick="loadExample()">Load example data</button>
+        <button class="btn danger" onclick="clearAll()">Clear all data</button>
+      </div>
+    </div>`;
+}
+function updateSetting(path, value){
+  if(path.includes('.')){
+    const [a,b] = path.split('.');
+    state.settings[a][b] = value;
+  } else {
+    state.settings[path] = value;
+  }
+  scheduleSave(); rerenderCurrent();
+}
+function toggleDay(day, on){
+  const set = new Set(state.settings.days);
+  if(on) set.add(day); else set.delete(day);
+  state.settings.days = ALL_DAYS.filter(d=>set.has(d));
+  scheduleSave(); rerenderCurrent();
+}
+function loadExample(){
+  if((state.sections.length||state.teachers.length||state.allotments.length) &&
+     !window.confirm('This adds sample sections, teachers and subjects alongside what you already have. Continue?')) return;
+  const ex = exampleData();
+  state.sections = state.sections.concat(ex.sections);
+  state.teachers = state.teachers.concat(ex.teachers);
+  state.allotments = state.allotments.concat(ex.allotments);
+  scheduleSave(); rerenderCurrent();
+}
+function clearAll(){
+  if(!window.confirm('This clears all sections, teachers, subjects and the generated timetable. This cannot be undone. Continue?')) return;
+  state = defaultState();
+  scheduleSave(); rerenderCurrent();
+}
+
+/* ============================================================
+   SCHEDULING ALGORITHM
+   ============================================================ */
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function buildUnits(allotments){
+  const units = [];
+  allotments.forEach(a=>{
+    if(!a.sectionId || !a.teacherId || !a.subject) return;
+    if(a.type==='lab'){
+      const blocks = Math.max(1, Math.ceil((Number(a.hours)||1)/2));
+      for(let i=0;i<blocks;i++) units.push({allotmentId:a.id, sectionId:a.sectionId, teacherId:a.teacherId, length:2});
+    } else {
+      const n = Math.max(1, Number(a.hours)||1);
+      for(let i=0;i<n;i++) units.push({allotmentId:a.id, sectionId:a.sectionId, teacherId:a.teacherId, length:1});
+    }
+  });
+  return units;
+}
+
+function generateSchedule(){
+  const periodsInfo = computePeriods(state.settings);
+  const periods = periodsInfo.periods;
+  const days = state.settings.days;
+  if(periods.length===0 || days.length===0){
+    return {grids:{}, unplaced:{}, error:'No teaching periods fit in the configured hours — check Timing Settings.'};
+  }
+
+  // Two periods are time-adjacent (no break between them).
+  const adj = (i)=> i >= 0 && i+1 < periods.length && periods[i].end === periods[i+1].start;
+
+  const baseUnits = buildUnits(state.allotments);
+  if(baseUnits.length===0){
+    return {grids:{}, unplaced:{}, error:'No complete subject rows yet — each one needs a section, subject name and teacher.'};
+  }
+
+  // Count consecutive teacher violations in a given teacherGrid.
+  // A violation is two DIFFERENT allotments in time-adjacent periods for the same teacher.
+  function countConsecViolations(tGrid){
+    let n = 0;
+    Object.keys(tGrid).forEach(tid=>{
+      days.forEach(day=>{
+        const occ = tGrid[tid][day];
+        for(let i=0; i<periods.length-1; i++){
+          if(occ[i] && occ[i+1] && adj(i) && occ[i] !== occ[i+1]) n++;
+        }
+      });
+    });
+    return n;
+  }
+
+  // Score: minimise unplaced first (×1000), then consecutive violations (×1).
+  const computeScore = (unplaced, tGrid) => unplaced.length * 1000 + countConsecViolations(tGrid);
+
+  // Would placing a unit at (day, start) put this teacher right next to another class?
+  // For a lab (length=2) the two periods inside the block are intentionally adjacent,
+  // so only the periods OUTSIDE the block are checked.
+  function wouldViolateGap(unit, day, start, tGrid){
+    const before = start - 1;
+    if(before >= 0 && adj(before) && tGrid[unit.teacherId][day][before] !== null) return true;
+    const after = start + unit.length;
+    if(after < periods.length && adj(start + unit.length - 1) && tGrid[unit.teacherId][day][after] !== null) return true;
+    return false;
+  }
+
+  let best = null, bestScore = Infinity;
+  const ATTEMPTS = 120;
+
+  for(let attempt=0; attempt<ATTEMPTS; attempt++){
+    const sectionGrid = {};
+    state.sections.forEach(s=>{
+      sectionGrid[s.id] = {};
+      days.forEach(d=> sectionGrid[s.id][d] = new Array(periods.length).fill(null));
+    });
+    const teacherGrid = {};
+    state.teachers.forEach(t=>{
+      teacherGrid[t.id] = {};
+      days.forEach(d=> teacherGrid[t.id][d] = new Array(periods.length).fill(null));
+    });
+    const sameDayUsed = {};
+
+    const length2 = shuffle(baseUnits.filter(u=>u.length===2));
+    const length1 = shuffle(baseUnits.filter(u=>u.length===1));
+    const order = length2.concat(length1);
+
+    const unplaced = [];
+
+    order.forEach(unit=>{
+      const starts = [];
+      days.forEach(day=>{
+        for(let i=0;i<periods.length;i++){
+          if(unit.length===1) starts.push({day, start:i});
+          else if(adj(i)) starts.push({day, start:i}); // lab: must start at an adjacent pair
+        }
+      });
+
+      const shuffled = shuffle(starts);
+      const preferred = [], fallback = [];
+      shuffled.forEach(c=>{
+        const key = unit.sectionId+'|'+c.day+'|'+unit.allotmentId;
+        (sameDayUsed[key] ? fallback : preferred).push(c);
+      });
+
+      // gap-respecting slots are tried before violating ones
+      function sortByGap(arr){
+        return arr.slice().sort((a,b)=>{
+          const ga = wouldViolateGap(unit, a.day, a.start, teacherGrid) ? 1 : 0;
+          const gb = wouldViolateGap(unit, b.day, b.start, teacherGrid) ? 1 : 0;
+          return ga - gb;
+        });
+      }
+      const tryList = sortByGap(preferred).concat(sortByGap(fallback));
+
+      let placed = false;
+      for(const cand of tryList){
+        let ok = true;
+        for(let k=0;k<unit.length;k++){
+          const idx = cand.start+k;
+          if(sectionGrid[unit.sectionId][cand.day][idx] !== null){ ok=false; break; }
+          if(teacherGrid[unit.teacherId][cand.day][idx] !== null){ ok=false; break; }
+        }
+        if(!ok) continue;
+
+        for(let k=0;k<unit.length;k++){
+          const idx = cand.start+k;
+          sectionGrid[unit.sectionId][cand.day][idx] = unit.allotmentId;
+          teacherGrid[unit.teacherId][cand.day][idx] = unit.allotmentId;
+        }
+        const key = unit.sectionId+'|'+cand.day+'|'+unit.allotmentId;
+        sameDayUsed[key] = true;
+        placed = true;
+        break;
+      }
+      if(!placed) unplaced.push(unit.allotmentId);
+    });
+
+    const score = computeScore(unplaced, teacherGrid);
+    if(score < bestScore){
+      bestScore = score;
+      best = {grids:sectionGrid, unplaced, score};
+    }
+    if(bestScore === 0) break;
+  }
+
+  const unplacedCount = {};
+  best.unplaced.forEach(id=> unplacedCount[id] = (unplacedCount[id]||0)+1 );
+
+  return {grids:best.grids, unplaced:unplacedCount, consecViolationsInBest: best.score % 1000};
+}
+
+function runGenerate(){
+  const result = generateSchedule();
+  if(result.error){
+    alert(result.error);
+    return;
+  }
+  state.timetable = {grids:result.grids, unplaced:result.unplaced, generatedAt:Date.now()};
+  scheduleSave(); rerenderCurrent();
+}
+
+/* ============================================================
+   TIMETABLE TAB — RENDER + MANUAL EDIT
+   ============================================================ */
+function allotment(id){ return state.allotments.find(a=>a.id===id); }
+
+function computeConflicts(){
+  // "day|idx|teacherId" keys where a teacher is double-booked (same slot, two sections)
+  const usage = {};
+  if(!state.timetable) return {};
+  state.sections.forEach(s=>{
+    const grid = state.timetable.grids[s.id]; if(!grid) return;
+    state.settings.days.forEach(day=>{
+      (grid[day]||[]).forEach((allotId, idx)=>{
+        if(!allotId) return;
+        const a = allotment(allotId); if(!a || !a.teacherId) return;
+        const key = day+'|'+idx+'|'+a.teacherId;
+        (usage[key] = usage[key]||[]).push(s.id);
+      });
+    });
+  });
+  const conflictKeys = {};
+  Object.keys(usage).forEach(k=>{ if(usage[k].length>1) conflictKeys[k]=usage[k]; });
+  return conflictKeys;
+}
+
+function computeConsecutiveViolations(){
+  // "day|idx|teacherId" keys where a teacher has back-to-back DIFFERENT sessions
+  // (same-allotment lab pairs are intentionally consecutive and are excluded).
+  if(!state.timetable) return {};
+  const periodsInfo = computePeriods(state.settings);
+  const periods = periodsInfo.periods;
+  const adj = (i)=> i+1 < periods.length && periods[i].end === periods[i+1].start;
+
+  const teachOcc = {};
+  state.teachers.forEach(t=>{
+    teachOcc[t.id] = {};
+    state.settings.days.forEach(d=> teachOcc[t.id][d] = new Array(periods.length).fill(null));
+  });
+  state.sections.forEach(s=>{
+    const grid = state.timetable.grids[s.id]; if(!grid) return;
+    state.settings.days.forEach(day=>{
+      (grid[day]||[]).forEach((allotId, idx)=>{
+        if(!allotId || idx >= periods.length) return;
+        const a = allotment(allotId); if(!a || !a.teacherId) return;
+        if(teachOcc[a.teacherId] && teachOcc[a.teacherId][day])
+          teachOcc[a.teacherId][day][idx] = allotId;
+      });
+    });
+  });
+
+  const violKeys = {};
+  state.teachers.forEach(t=>{
+    state.settings.days.forEach(day=>{
+      const occ = teachOcc[t.id][day];
+      for(let i=0; i<periods.length-1; i++){
+        if(occ[i] && occ[i+1] && adj(i) && occ[i] !== occ[i+1]){
+          violKeys[day+'|'+i+'|'+t.id] = true;
+          violKeys[day+'|'+(i+1)+'|'+t.id] = true;
+        }
+      }
+    });
+  });
+  return violKeys;
+}
+
+function renderTimetableTab(){
+  const periodsInfo = computePeriods(state.settings);
+  const cols = buildColumns(periodsInfo);
+
+  if(state.sections.length===0 || state.allotments.length===0){
+    return `<h2>Timetable</h2>
+      <p class="lede">Add sections, teachers and subjects first, then come back here to generate.</p>
+      <div class="card empty"><p>Nothing to schedule yet.</p></div>`;
+  }
+
+  let unplacedCard = '';
+  if(state.timetable && Object.keys(state.timetable.unplaced||{}).length>0){
+    const items = Object.entries(state.timetable.unplaced).map(([id,count])=>{
+      const a = allotment(id); if(!a) return '';
+      return `<li><strong>${esc(a.subject)}</strong> — ${esc(sectionLabel(a.sectionId))} (${esc(teacherName(a.teacherId))}): ${count} hour${count>1?'s':''} couldn't be placed automatically. Use a dropdown below in an empty slot to place ${count>1?'them':'it'} by hand.</li>`;
+    }).join('');
+    unplacedCard = `<div class="card unplaced-card"><h3>⚠ Needs manual placement</h3><ul>${items}</ul></div>`;
+  }
+
+  const conflicts        = state.timetable ? computeConflicts() : {};
+  const consecViolations = state.timetable ? computeConsecutiveViolations() : {};
+  const hasConflicts = Object.keys(conflicts).length > 0;
+  const hasConsec    = Object.keys(consecViolations).length > 0;
+
+  let body = '';
+  if(!state.timetable){
+    body = `<div class="empty"><p>No timetable generated yet.</p></div>`;
+  } else if(currentView==='sections'){
+    body = state.sections.slice().sort((a,b)=>(a.year-b.year)||a.label.localeCompare(b.label))
+      .map(s=> renderSectionTable(s, cols, conflicts, consecViolations)).join('');
+  } else {
+    body = state.teachers.map(t=> renderTeacherTable(t, cols, conflicts, consecViolations)).join('');
+  }
+
+  let statusParts = [];
+  if(hasConflicts) statusParts.push(`<span style="color:var(--stamp-red)">⚠ teacher double-booked (red outline)</span>`);
+  if(hasConsec)    statusParts.push(`<span style="color:#B07000">⚠ back-to-back classes could not be avoided (amber outline) — reduce that teacher's weekly hours or add more free periods</span>`);
+  if(!hasConflicts && !hasConsec) statusParts.push(`<span style="color:var(--good)">✓ No conflicts · No consecutive classes</span>`);
+  const statusHtml = state.timetable ? `<span class="note">${statusParts.join(' &nbsp;')}</span>` : '';
+
+  return `<h2>Timetable</h2>
+    <p class="lede">Generate, then fine‑tune any slot with its dropdown. <strong>Red</strong> = teacher double-booked. <strong>Amber</strong> = back-to-back (no gap between classes).</p>
+    <div class="gen-row">
+      <button class="btn brass" onclick="runGenerate()"><span class="stamp-icon">⌗</span> ${state.timetable?'Re-stamp timetable':'Stamp timetable'}</button>
+      ${statusHtml}
+    </div>
+    ${unplacedCard}
+    ${state.timetable ? `<div class="view-toggle">
+      <button class="${currentView==='sections'?'active':''}" onclick="setView('sections')">By section</button>
+      <button class="${currentView==='teachers'?'active':''}" onclick="setView('teachers')">By teacher</button>
+    </div>` : ''}
+    ${body}`;
+}
+function setView(v){ currentView=v; rerenderCurrent(); }
+
+function renderSectionTable(section, cols, conflicts, consecViolations){
+  const grid = state.timetable.grids[section.id];
+  if(!grid) return '';
+  const sectionAllots = state.allotments.filter(a=>a.sectionId===section.id);
+  const optionsHtml = `<option value="">— empty —</option>` + sectionAllots.map(a=>
+    `<option value="${a.id}">${esc(a.subject)} (${a.type==='lab'?'Lab':'Theory'})</option>`).join('');
+
+  let head = `<tr><th class="daycorner mono">Day</th>`;
+  cols.forEach(c=>{
+    if(c.type==='period') head += `<th>P${c.idx+1}<small>${fmtMin(c.start)}–${fmtMin(c.end)}</small></th>`;
+    else head += `<th>${esc(c.label)}</th>`;
+  });
+  head += `</tr>`;
+
+  let rows = '';
+  state.settings.days.forEach((day, dayIdx)=>{
+    rows += `<tr><th>${day}</th>`;
+    cols.forEach(c=>{
+      if(c.type==='break'){
+        if(dayIdx===0){
+          rows += `<td class="breakcell" rowspan="${state.settings.days.length}"><span>${esc(c.label.toUpperCase())}</span></td>`;
+        }
+        return;
+      }
+      const idx = c.idx;
+      const allotId = grid[day][idx];
+      const tid = allotId && allotment(allotId) ? allotment(allotId).teacherId : '';
+      const confKey    = day+'|'+idx+'|'+tid;
+      const isConflict = allotId && !!conflicts[confKey];
+      const isConsec   = allotId && !!consecViolations[confKey];
+      const a = allotId ? allotment(allotId) : null;
+      let inner;
+      if(a){
+        inner = `<div class="ticket ${a.type==='lab'?'lab':''} ${isConsec?'consec-warn':''}">
+            <span class="tag">${a.type==='lab'?'LAB':'TH'}</span>
+            <div class="subj">${esc(a.subject)}</div>
+            <div class="teach">${esc(teacherName(a.teacherId))}</div>
+          </div>`;
+      } else {
+        inner = `<div class="freecell">·</div>`;
+      }
+      const cellClass = isConflict ? 'conflict' : isConsec ? 'consec' : '';
+      const cellTitle = isConflict
+        ? 'Teacher double-booked at this slot'
+        : isConsec
+        ? 'Teacher has no gap between this class and the adjacent one — move one of the amber slots to a non-adjacent period'
+        : '';
+      rows += `<td class="periodcell ${cellClass}" title="${cellTitle}">
+          <select class="cellselect" onchange="setCell('${section.id}','${day}',${idx},this.value)">
+            ${optionsHtml.replace(`value="${allotId||''}"`, `value="${allotId||''}" selected`)}
+          </select>
+          ${inner}
+        </td>`;
+    });
+    rows += `</tr>`;
+  });
+
+  return `<div class="tt-block">
+    <h3>${esc(section.label)} <span class="badge">Year ${section.year}</span></h3>
+    <table class="tt"><thead>${head}</thead><tbody>${rows}</tbody></table>
+  </div>`;
+}
+
+function renderTeacherTable(teacher, cols, conflicts, consecViolations){
+  let head = `<tr><th class="daycorner mono">Day</th>`;
+  cols.forEach(c=>{
+    if(c.type==='period') head += `<th>P${c.idx+1}<small>${fmtMin(c.start)}–${fmtMin(c.end)}</small></th>`;
+    else head += `<th>${esc(c.label)}</th>`;
+  });
+  head += `</tr>`;
+
+  let totalHours = 0;
+  let rows = '';
+  state.settings.days.forEach((day, dayIdx)=>{
+    rows += `<tr><th>${day}</th>`;
+    cols.forEach(c=>{
+      if(c.type==='break'){
+        if(dayIdx===0) rows += `<td class="breakcell" rowspan="${state.settings.days.length}"><span>${esc(c.label.toUpperCase())}</span></td>`;
+        return;
+      }
+      const idx = c.idx;
+      let found = null, foundSection = null;
+      state.sections.forEach(s=>{
+        const grid = state.timetable.grids[s.id]; if(!grid) return;
+        const allotId = grid[day][idx];
+        if(allotId){
+          const a = allotment(allotId);
+          if(a && a.teacherId===teacher.id){ found = a; foundSection = s; }
+        }
+      });
+      if(found) totalHours++;
+      const confKey    = day+'|'+idx+'|'+teacher.id;
+      const isConflict = !!conflicts[confKey];
+      const isConsec   = !!consecViolations[confKey];
+      const cellClass  = isConflict ? 'conflict' : isConsec ? 'consec' : '';
+      const cellTitle  = isConflict ? 'Double-booked'
+                       : isConsec   ? 'No gap between this class and the adjacent one'
+                       : '';
+      rows += `<td class="periodcell teachercell ${cellClass}" title="${cellTitle}">
+        ${found
+          ? `<div class="occ">${esc(sectionLabel(foundSection.id))}</div><div>${esc(found.subject)}</div>`
+          : '<span style="color:#C8BFA4">free</span>'}
+      </td>`;
+    });
+    rows += `</tr>`;
+  });
+
+  return `<div class="tt-block">
+    <h3>${esc(teacher.name)} <span class="badge">${totalHours} hrs/week</span></h3>
+    <table class="tt"><thead>${head}</thead><tbody>${rows}</tbody></table>
+  </div>`;
+}
+
+function setCell(sectionId, day, idx, allotId){
+  if(!state.timetable) return;
+  state.timetable.grids[sectionId][day][idx] = allotId || null;
+  scheduleSave(); rerenderCurrent();
+}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+async function init(){
+  await loadState();
+  renderShell();
+  renderPanel();
+}
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
